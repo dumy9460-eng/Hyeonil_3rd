@@ -40,7 +40,7 @@ public class PlayerController : MonoBehaviour
         // ForceMode.Force 사용 (지속적인 힘)
         rb.AddForce(movement * moveSpeed, ForceMode.Force);
 
-        // 최대 속도 제한 (선택사항)
+        // 최대 속도 제한
         Vector3 horizontalVelocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
         if (horizontalVelocity.magnitude > moveSpeed)
         {
@@ -51,26 +51,28 @@ public class PlayerController : MonoBehaviour
 
     private void CheckGround()
     {
-        // Raycast나 OverlapSphere로 지면 체크
         if (groundCheck != null)
         {
             isGrounded = Physics.CheckSphere(groundCheck.position, groundCheckRadius, groundLayer);
         }
     }
 
-    // Input System 콜백 함수
-    public void OnMove(InputAction.CallbackContext context)
+    // Input System이 자동으로 호출하는 메서드들
+    // Behavior가 "Send Messages"일 때 작동!
+
+    private void OnMove(InputValue value)
     {
-        moveInput = context.ReadValue<Vector2>();
+        moveInput = value.Get<Vector2>();
+        Debug.Log($"Move Input: {moveInput}");  // 디버그용
     }
 
-    public void OnJump(InputAction.CallbackContext context)
+    private void OnJump(InputValue value)
     {
-        // 버튼을 눌렀을 때만 (떼는 순간 말고)
-        if (context.performed && isGrounded)
+        if (isGrounded)
         {
             // ForceMode.Impulse 사용 (순간적인 힘)
             rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            Debug.Log("Jump!");  // 디버그용
         }
     }
 
@@ -79,7 +81,7 @@ public class PlayerController : MonoBehaviour
     {
         if (groundCheck != null)
         {
-            Gizmos.color = Color.red;
+            Gizmos.color = isGrounded ? Color.green : Color.red;
             Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
     }

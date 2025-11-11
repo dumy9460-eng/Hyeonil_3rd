@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class PlayerController : MonoBehaviour
 {
@@ -14,9 +15,15 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float groundCheckRadius = 0.2f;
     [SerializeField] private LayerMask groundLayer;
 
+    [Header("Raycast Settings")]  // ← 새로 추가!
+    [SerializeField] private float raycastDistance = 5f;
+    [SerializeField] private LayerMask interactableLayer;
+    [SerializeField] private Text objectInfoText;
+
     private Rigidbody rb;
     private Vector2 moveInput;
     private bool isGrounded;
+    private InteractableObject currentLookingObject;
 
     private void Awake()
     {
@@ -30,6 +37,68 @@ public class PlayerController : MonoBehaviour
 
         // 지면 체크
         CheckGround();
+    }
+
+    private void Update()  // ← Update 메서드 추가!
+    {
+        PerformRaycast();
+    }
+
+    private void PerformRaycast()
+    {
+        // 카메라 중앙에서 Ray 발사
+        Ray ray = Camera.main.ScreenPointToRay(new Vector3(Screen.width / 2, Screen.height / 2, 0));
+        RaycastHit hit;
+
+        // Raycast 수행
+        if (Physics.Raycast(ray, out hit, raycastDistance, interactableLayer))
+        {
+            // 조사 가능한 오브젝트인지 확인
+            InteractableObject interactable = hit.collider.GetComponent<InteractableObject>();
+
+            if (interactable != null)
+            {
+                // 새로운 오브젝트를 바라보기 시작했을 때
+                if (currentLookingObject != interactable)
+                {
+                    if (currentLookingObject != null)
+                    {
+                        currentLookingObject.OnLookAway();
+                    }
+
+                    currentLookingObject = interactable;
+                    currentLookingObject.OnLookAt();
+                }
+
+                // UI에 정보 표시
+                if (objectInfoText != null)
+                {
+                    objectInfoText.text = currentLookingObject.GetObjectName() + "\n" +
+                                         currentLookingObject.GetObjectDescription();
+                }
+
+                // 디버그용
+                Debug.DrawRay(ray.origin, ray.direction * hit.distance, Color.green);
+            }
+        }
+        else
+        {
+            // 아무것도 바라보지 않을 때
+            if (currentLookingObject != null)
+            {
+                currentLookingObject.OnLookAway();
+                currentLookingObject = null;
+            }
+
+            // UI 텍스트 지우기
+            if (objectInfoText != null)
+            {
+                objectInfoText.text = "";
+            }
+
+            // 디버그용
+            Debug.DrawRay(ray.origin, ray.direction * raycastDistance, Color.red);
+        }
     }
 
     private void Move()

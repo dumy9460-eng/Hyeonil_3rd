@@ -1292,18 +1292,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c10c36ef8c460ba41a4ec70667dbbd05, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 50
+  moveSpeed: 20
   jumpForce: 5
   groundCheck: {fileID: 1276698889}
   groundCheckRadius: 0.2
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  raycastDistance: 5
+  interactionRange: 3
   interactableLayer:
     serializedVersion: 2
-    m_Bits: 0
-  objectInfoText: {fileID: 0}
+    m_Bits: 128
+  objectInfoText: {fileID: 2001979327}
 --- !u!114 &1559877036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1542,7 +1542,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2001979326
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1596,7 +1596,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: New Text
+  m_Text: '""'
 --- !u!222 &2001979328
 CanvasRenderer:
   m_ObjectHideFlags: 0

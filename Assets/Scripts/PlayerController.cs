@@ -15,19 +15,32 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float groundCheckRadius = 0.2f;
     [SerializeField] private LayerMask groundLayer;
 
-    [Header("Raycast Settings")]  // ← 새로 추가!
-    [SerializeField] private float raycastDistance = 5f;
+    [Header("Interaction Settings")]
+    [SerializeField] private float interactionRange = 3f;  // 상호작용 범위
     [SerializeField] private LayerMask interactableLayer;
     [SerializeField] private Text objectInfoText;
 
     private Rigidbody rb;
     private Vector2 moveInput;
     private bool isGrounded;
-    private InteractableObject currentLookingObject;
+    private InteractableObject currentInteractable;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+    }
+
+    private void Start()
+    {
+        // ObjectInfoText 초기 비활성화
+        if (objectInfoText != null)
+        {
+            objectInfoText.gameObject.SetActive(false);
+        }
+        else
+        {
+            Debug.LogWarning("PlayerController: objectInfoText가 할당되지 않았습니다!");
+        }
     }
 
     private void FixedUpdate()
@@ -39,65 +52,74 @@ public class PlayerController : MonoBehaviour
         CheckGround();
     }
 
-    private void Update()  // ← Update 메서드 추가!
+    private void Update()
     {
-        PerformRaycast();
+        CheckNearbyInteractables();
     }
 
-    private void PerformRaycast()
+    /// <summary>
+    /// 플레이어 주변의 Interactable 오브젝트 감지 (거리 기반)
+    /// </summary>
+    private void CheckNearbyInteractables()
     {
-        // 카메라 중앙에서 Ray 발사
-        Ray ray = Camera.main.ScreenPointToRay(new Vector3(Screen.width / 2, Screen.height / 2, 0));
-        RaycastHit hit;
+        // 플레이어 주변의 모든 Collider 검색
+        Collider[] hitColliders = Physics.OverlapSphere(transform.position, interactionRange, interactableLayer);
 
-        // Raycast 수행
-        if (Physics.Raycast(ray, out hit, raycastDistance, interactableLayer))
+        InteractableObject closestInteractable = null;
+        float closestDistance = float.MaxValue;
+
+        // 가장 가까운 Interactable 찾기
+        foreach (Collider col in hitColliders)
         {
-            // 조사 가능한 오브젝트인지 확인
-            InteractableObject interactable = hit.collider.GetComponent<InteractableObject>();
-
+            InteractableObject interactable = col.GetComponent<InteractableObject>();
             if (interactable != null)
             {
-                // 새로운 오브젝트를 바라보기 시작했을 때
-                if (currentLookingObject != interactable)
+                float distance = Vector3.Distance(transform.position, col.transform.position);
+                if (distance < closestDistance)
                 {
-                    if (currentLookingObject != null)
-                    {
-                        currentLookingObject.OnLookAway();
-                    }
-
-                    currentLookingObject = interactable;
-                    currentLookingObject.OnLookAt();
+                    closestDistance = distance;
+                    closestInteractable = interactable;
                 }
-
-                // UI에 정보 표시
-                if (objectInfoText != null)
-                {
-                    objectInfoText.text = currentLookingObject.GetObjectName() + "\n" +
-                                         currentLookingObject.GetObjectDescription();
-                }
-
-                // 디버그용
-                Debug.DrawRay(ray.origin, ray.direction * hit.distance, Color.green);
             }
         }
-        else
+
+        // 새로운 오브젝트를 발견했거나 기존 오브젝트가 사라진 경우
+        if (closestInteractable != currentInteractable)
         {
-            // 아무것도 바라보지 않을 때
-            if (currentLookingObject != null)
+            // 이전 오브젝트 처리
+            if (currentInteractable != null)
             {
-                currentLookingObject.OnLookAway();
-                currentLookingObject = null;
+                currentInteractable.OnLookAway();
+                HideObjectInfo();
             }
 
-            // UI 텍스트 지우기
-            if (objectInfoText != null)
+            // 새 오브젝트 처리
+            currentInteractable = closestInteractable;
+            if (currentInteractable != null)
             {
-                objectInfoText.text = "";
+                currentInteractable.OnLookAt();
+                ShowObjectInfo(currentInteractable);
             }
+        }
+    }
 
-            // 디버그용
-            Debug.DrawRay(ray.origin, ray.direction * raycastDistance, Color.red);
+    // UI 표시 메서드
+    private void ShowObjectInfo(InteractableObject interactable)
+    {
+        if (objectInfoText != null)
+        {
+            objectInfoText.text = interactable.GetObjectName() + "\n" + interactable.GetObjectDescription();
+            objectInfoText.gameObject.SetActive(true);
+        }
+    }
+
+    // UI 숨김 메서드
+    private void HideObjectInfo()
+    {
+        if (objectInfoText != null)
+        {
+            objectInfoText.text = "";
+            objectInfoText.gameObject.SetActive(false);
         }
     }
 
@@ -127,12 +149,9 @@ public class PlayerController : MonoBehaviour
     }
 
     // Input System이 자동으로 호출하는 메서드들
-    // Behavior가 "Send Messages"일 때 작동!
-
     private void OnMove(InputValue value)
     {
         moveInput = value.Get<Vector2>();
-        Debug.Log($"Move Input: {moveInput}");  // 디버그용
     }
 
     private void OnJump(InputValue value)
@@ -141,17 +160,21 @@ public class PlayerController : MonoBehaviour
         {
             // ForceMode.Impulse 사용 (순간적인 힘)
             rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
-            Debug.Log("Jump!");  // 디버그용
         }
     }
 
-    // 디버그용 - 지면 체크 영역 시각화
+    // 디버그용 - 지면 체크 및 상호작용 범위 시각화
     private void OnDrawGizmosSelected()
     {
+        // 지면 체크
         if (groundCheck != null)
         {
             Gizmos.color = isGrounded ? Color.green : Color.red;
             Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
+
+        // 상호작용 범위
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, interactionRange);
     }
 }

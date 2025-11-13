@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b44436e4d8643943a6b93b79f8bf5a7, type: 3}
   m_Name: SpeedBoostItem
   m_EditorClassIdentifier: 
-  itemName: "\uC544\uC774\uD15C"
-  itemDescription: "\uC774 \uC544\uC774\uD15C\uC740..."
+  itemName: "\uC18D\uB3C4 \uBD80\uC2A4\uD2B8"
+  itemDescription: "5\uCD08\uAC04 \uC774\uB3D9 \uC18D\uB3C4\uAC00 2\uBC30 \uC99D\uAC00\uD569\uB2C8\uB2E4."
   itemType: 0
   effectDuration: 5
   effectPower: 2

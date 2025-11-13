@@ -65,51 +65,60 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        CheckNearbyInteractables();
+        CheckLookAtObject();
     }
 
     /// <summary>
     /// 플레이어 주변의 Interactable 오브젝트 감지 (거리 기반)
     /// </summary>
-    private void CheckNearbyInteractables()
+    private void CheckLookAtObject()
     {
-        // 플레이어 주변의 모든 Collider 검색
-        Collider[] hitColliders = Physics.OverlapSphere(transform.position, interactionRange, interactableLayer);
+        // 카메라가 없으면 실행 안 함
+        if (cameraTransform == null)
+            return;
 
-        InteractableObject closestInteractable = null;
-        float closestDistance = float.MaxValue;
+        // 1. 화면 정중앙 좌표 계산
+        Vector3 screenCenter = new Vector3(Screen.width / 2f, Screen.height / 2f, 0f);
 
-        // 가장 가까운 Interactable 찾기
-        foreach (Collider col in hitColliders)
+        // 1.5 화면 중앙에서 월드 공간으로 Ray 생성  //트러블슈팅: 이전에는 중앙에서 생성안했기에 Ray가 플레이어만 맞추는 현상
+        Ray ray = Camera.main.ScreenPointToRay(screenCenter);
+        RaycastHit hit;
+
+        Debug.DrawRay(ray.origin, ray.direction * interactionRange, Color.red);
+
+        // 2. Raycast 실행
+        if (Physics.Raycast(ray, out hit, interactionRange, interactableLayer))
         {
-            InteractableObject interactable = col.GetComponent<InteractableObject>();
-            if (interactable != null)
+            Debug.Log($"[Raycast] 맞은 오브젝트: {hit.collider.name}");
+
+            // 3. 맞은 오브젝트에서 InteractableObject 컴포넌트 찾기
+            InteractableObject interactable = hit.collider.GetComponent<InteractableObject>();
+
+            // 4. 새로운 오브젝트를 바라보는 경우
+            if (interactable != null && interactable != currentInteractable)
             {
-                float distance = Vector3.Distance(transform.position, col.transform.position);
-                if (distance < closestDistance)
+                // 이전 오브젝트 처리
+                if (currentInteractable != null)
                 {
-                    closestDistance = distance;
-                    closestInteractable = interactable;
+                    currentInteractable.OnLookAway();
                 }
+
+                // 새 오브젝트 처리
+                currentInteractable = interactable;
+                currentInteractable.OnLookAt();
+                ShowObjectInfo(currentInteractable);
+
+                Debug.Log($"[Raycast] 바라보는 오브젝트: {currentInteractable.GetObjectName()}");
             }
         }
-
-        // 새로운 오브젝트를 발견했거나 기존 오브젝트가 사라진 경우
-        if (closestInteractable != currentInteractable)
+        else
         {
-            // 이전 오브젝트 처리
+            // 5. 아무것도 안 맞았을 때 (하늘이나 먼 곳을 바라봄)
             if (currentInteractable != null)
             {
                 currentInteractable.OnLookAway();
                 HideObjectInfo();
-            }
-
-            // 새 오브젝트 처리
-            currentInteractable = closestInteractable;
-            if (currentInteractable != null)
-            {
-                currentInteractable.OnLookAt();
-                ShowObjectInfo(currentInteractable);
+                currentInteractable = null;
             }
         }
     }
@@ -196,7 +205,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // 디버그용 - 지면 체크 및 상호작용 범위 시각화
     private void OnDrawGizmosSelected()
     {
         // 지면 체크
@@ -206,8 +214,14 @@ public class PlayerController : MonoBehaviour
             Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
 
-        // 상호작용 범위
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, interactionRange);
+        // Raycast 시각화 (Scene 뷰에서 확인 가능)
+        if (cameraTransform != null && Application.isPlaying)
+        {
+            Vector3 screenCenter = new Vector3(Screen.width / 2f, Screen.height / 2f, 0f);
+            Ray ray = Camera.main.ScreenPointToRay(screenCenter);
+
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawRay(ray.origin, ray.direction * interactionRange);
+        }
     }
 }

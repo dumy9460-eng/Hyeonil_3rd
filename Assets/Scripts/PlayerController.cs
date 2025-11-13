@@ -7,8 +7,8 @@ using UnityEngine.UI;
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement Settings")]
-    [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private float jumpForce = 5f;
+    public float moveSpeed = 5f;  // PlayerInventory에서 접근 가능하도록 public
+    public float jumpForce = 5f;  // PlayerInventory에서 접근 가능하도록 public
 
     [Header("Ground Check")]
     [SerializeField] private Transform groundCheck;

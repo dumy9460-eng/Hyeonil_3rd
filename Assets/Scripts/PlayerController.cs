@@ -9,6 +9,8 @@ public class PlayerController : MonoBehaviour
     [Header("Movement Settings")]
     public float moveSpeed = 5f;  // PlayerInventory에서 접근 가능하도록 public
     public float jumpForce = 5f;  // PlayerInventory에서 접근 가능하도록 public
+    [Header("Camera Reference")]
+    [SerializeField] private Transform cameraTransform;
 
     [Header("Ground Check")]
     [SerializeField] private Transform groundCheck;
@@ -32,6 +34,15 @@ public class PlayerController : MonoBehaviour
 
     private void Start()
     {
+        if (cameraTransform == null)
+        {
+            cameraTransform = Camera.main.transform;
+            if (cameraTransform == null)
+            {
+                Debug.LogError("PlayerController: Main Camera를 찾을 수 없습니다!");
+            }
+        }
+
         // ObjectInfoText 초기 비활성화
         if (objectInfoText != null)
         {
@@ -125,13 +136,35 @@ public class PlayerController : MonoBehaviour
 
     private void Move()
     {
-        // 입력값을 3D 이동 벡터로 변환
-        Vector3 movement = new Vector3(moveInput.x, 0f, moveInput.y);
+        Vector3 movement; // 변수 선언을 맨 위로!
 
-        // ForceMode.Force 사용 (지속적인 힘)
+        // 카메라가 없으면 기존 방식 사용
+        if (cameraTransform == null)
+        {
+            movement = new Vector3(moveInput.x, 0f, moveInput.y);
+            rb.AddForce(movement * moveSpeed, ForceMode.Force);
+            return;
+        }
+
+        // 1. 카메라의 전방/우측 방향 가져오기
+        Vector3 cameraForward = cameraTransform.forward;
+        Vector3 cameraRight = cameraTransform.right;
+
+        // 2. Y축 성분 제거 (수평 이동만)
+        cameraForward.y = 0f;
+        cameraRight.y = 0f;
+
+        // 3. 정규화 (방향만 남기고 크기 1로)
+        cameraForward.Normalize();
+        cameraRight.Normalize();
+
+        // 4. 입력을 카메라 기준으로 변환
+        movement = (cameraForward * moveInput.y) + (cameraRight * moveInput.x);
+
+        // 5. 힘 적용 (ForceMode.Force)
         rb.AddForce(movement * moveSpeed, ForceMode.Force);
 
-        // 최대 속도 제한
+        // 6. 최대 속도 제한
         Vector3 horizontalVelocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
         if (horizontalVelocity.magnitude > moveSpeed)
         {

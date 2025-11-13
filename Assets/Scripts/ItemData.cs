@@ -2,9 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// 아이템 데이터를 저장하는 ScriptableObject
+/// Assets 폴더에서 우클릭으로 생성 가능
 [CreateAssetMenu(fileName = "NewItem", menuName = "ScriptableObjects/ItemData", order = 1)]
-
-public class ItemData : MonoBehaviour
+public class ItemData : ScriptableObject
 {
     [Header("아이템 기본 정보")]
     [Tooltip("아이템 이름")]
